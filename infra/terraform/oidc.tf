@@ -27,11 +27,18 @@ resource "aws_iam_role" "github_deploy" {
             "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
           }
           StringLike = {
-            "token.actions.githubusercontent.com:sub" = [
-              "repo:${var.github_repo}:ref:refs/heads/master",
-              "repo:${var.github_repo}:ref:refs/heads/main",
-              "repo:${var.github_repo}:ref:refs/tags/v*"
-            ]
+            "token.actions.githubusercontent.com:sub" = concat(
+              [
+                "repo:${var.github_repo}:ref:refs/heads/master",
+                "repo:${var.github_repo}:ref:refs/heads/main",
+                "repo:${var.github_repo}:ref:refs/tags/v*"
+              ],
+              var.github_immutable_repo != "" ? [
+                "repo:${var.github_immutable_repo}:ref:refs/heads/master",
+                "repo:${var.github_immutable_repo}:ref:refs/heads/main",
+                "repo:${var.github_immutable_repo}:ref:refs/tags/v*"
+              ] : []
+            )
           }
         }
       }

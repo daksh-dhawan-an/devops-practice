@@ -40,6 +40,12 @@ variable "github_repo" {
   default     = "daksh-dhawan-an/devops-practice"
 }
 
+variable "github_immutable_repo" {
+  description = "Optional immutable GitHub OIDC repository prefix (owner@id/repo@id) when GitHub immutable OIDC subjects are enabled."
+  type        = string
+  default     = "daksh-dhawan-an@292085545/devops-practice@1492872057"
+}
+
 variable "initial_image" {
   description = "Initial container image pulled during EC2 bootstrap before ECR pushes."
   type        = string
