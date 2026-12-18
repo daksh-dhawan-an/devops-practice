@@ -1,6 +1,6 @@
 # Live DevOps Portfolio + Real-Time Infra Dashboard
 
-A production-ready Go web application modeled after the clean layout of [`iam-veeramalla/go-web-app`](https://github.com/iam-veeramalla/go-web-app.git), expanded into a customizable **Live DevOps Portfolio** and **Real-Time Infrastructure Telemetry Dashboard**.
+A production-ready Go web application  expanded into a customizable **Live DevOps Portfolio** and **Real-Time Infrastructure Telemetry Dashboard**.
 
 ## Key Features
 
