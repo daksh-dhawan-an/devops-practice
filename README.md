@@ -8,11 +8,15 @@ A production-ready Go web application  expanded into a customizable **Live DevOp
 - **Real-Time Infra Dashboard (SSE `/api/v1/stream`)**: Streams live Linux host CPU (`/proc/stat`), load averages (`/proc/loadavg`), memory (`/proc/meminfo`), Go runtime stats (goroutines, heap, GC pauses), rolling HTTP RPS & P95 latency, and an HTTP access log tail.
 - **Interactive Probe & Traffic Verification (`POST /api/v1/probe-test`)**: Triggers a bounded burst of internal Go worker probes so visitors can see live telemetry and logs react immediately.
 - **Production Observability & Probes**:
-  - `GET /healthz` — Kubernetes liveness probe
+  - `GET /healthz` — Kubernetes liveness & startup probe
   - `GET /readyz` — Kubernetes readiness probe (marks `503` while draining on `SIGTERM`)
-  - `GET /metrics` — Prometheus text exposition endpoint (`0.0.4`)
+  - `GET /metrics` (on internal `METRICS_PORT`, default `9090`) — Prometheus text exposition endpoint (`0.0.4`), isolated from public Ingress traffic
   - `GET /api/v1/telemetry` & `GET /api/v1/portfolio` — JSON APIs
-- **Production Hardening**: Structured `slog` JSON logging, graceful shutdown, strict Content Security Policy (no inline scripts/styles), distroless non-root Docker image, Kubernetes manifests, Helm chart, and GitHub Actions CI/CD.
+- **Production Hardening**:
+  - Structured `slog` JSON logging with `X-Request-ID` correlation, strict CSP & HSTS headers, panic recovery, bounded SSE client capacity, and per-IP/global rate limiting on `POST /api/v1/probe-test`
+  - Clean distroless non-root container with built-in `-healthcheck` and `-prestop` flags
+  - Kubernetes & Helm readiness: `ServiceAccount`, `PodDisruptionBudget`, `NetworkPolicy`, `HPA`, `startupProbe`, `topologySpreadConstraints`, `podAntiAffinity`, ConfigMap checksum rollout, and optional `ServiceMonitor`
+  - GitHub Actions CI/CD: `gofmt`, `go vet`, `-race` tests, `govulncheck`, `helm lint`, `kubeconform`, Trivy image CVE scan, and multi-arch GHCR push with SBOM & provenance
 
 ## Project Structure
 
@@ -68,25 +72,30 @@ docker compose up --build
 ```
 
 ### 5. Deploy to Kubernetes / Helm
-Update the image repository in `k8s/deployment.yaml` or `helm/devops-portfolio/values.yaml`:
+Update `portfolio.example.com` in `k8s/ingress.yaml` or `helm/devops-portfolio/values.yaml` (and enable cert-manager / TLS secret for your domain):
 ```bash
-# Raw manifests
-kubectl apply -f k8s/
+# Raw manifests (with Kustomize)
+kubectl apply -k k8s/
 
 # Or Helm
 helm upgrade --install devops-portfolio ./helm/devops-portfolio \
-  --set image.repository=ghcr.io/yourusername/devops-portfolio-dashboard \
-  --set image.tag=latest
+  --set image.repository=ghcr.io/daksh-dhawan-an/devops-practice \
+  --set image.tag=latest \
+  --set ingress.enabled=true
 ```
 
 ## Environment Variables
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `PORT` | `8080` | HTTP listen port |
+| `PORT` | `8080` | Public HTTP listen port |
+| `METRICS_PORT` | `9090` | Internal Prometheus `/metrics` listen port (set equal to `PORT` or empty to serve on main port) |
 | `APP_ENV` | `production` | `development` uses disk assets & text logs; `production` uses embedded assets & JSON logs |
 | `APP_VERSION` | `1.0.0` | Exposed in `/healthz`, `/metrics`, and UI footer |
 | `GIT_COMMIT` | `dev` | Commit SHA metadata |
 | `PORTFOLIO_CONFIG_PATH` | `""` | Path to external `portfolio.json` (e.g., mounted K8s ConfigMap) |
 | `TELEMETRY_INTERVAL_MS` | `1500` | SSE telemetry broadcast interval (min `500`) |
-| `ENABLE_PROBE_TEST` | `true` | Enables `POST /api/v1/probe-test` interactive burst button |
+| `MAX_SSE_CLIENTS` | `100` | Maximum concurrent SSE subscribers before returning `503` |
+| `PROBE_RATE_LIMIT_PER_MIN` | `12` | Per-IP requests/min limit for `POST /api/v1/probe-test` |
+| `SHUTDOWN_TIMEOUT_SEC` | `10` | Graceful HTTP server shutdown timeout in seconds |
+| `ENABLE_PROBE_TEST` | `false` (`true` in dev) | Enables `POST /api/v1/probe-test` interactive burst button |

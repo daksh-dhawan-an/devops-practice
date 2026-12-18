@@ -13,18 +13,20 @@ import (
 	"time"
 
 	"devops-portfolio-dashboard/internal/config"
+	"devops-portfolio-dashboard/internal/middleware"
 	"devops-portfolio-dashboard/internal/telemetry"
 )
 
 // App holds dependencies injected into HTTP handlers.
 type App struct {
-	ServerCfg  config.ServerConfig
-	Portfolio  config.PortfolioConfig
-	Collector  *telemetry.Collector
-	Hub        *telemetry.Hub
-	Logger     *slog.Logger
-	Templates  *template.Template
-	StaticFS   http.Handler
+	ServerCfg    config.ServerConfig
+	Portfolio    config.PortfolioConfig
+	Collector    *telemetry.Collector
+	Hub          *telemetry.Hub
+	Logger       *slog.Logger
+	Templates    *template.Template
+	StaticFS     http.Handler
+	ProbeLimiter *middleware.RateLimiter
 }
 
 type homeViewData struct {
@@ -70,30 +72,55 @@ func NewApp(
 		staticHandler = http.FileServer(http.FS(subStatic))
 	}
 
+	staticWithCache := withStaticCacheControl(http.StripPrefix("/static/", staticHandler), serverCfg.Env)
+
 	return &App{
-		ServerCfg: serverCfg,
-		Portfolio: portfolio,
-		Collector: collector,
-		Hub:       hub,
-		Logger:    logger,
-		Templates: tmpl,
-		StaticFS:  http.StripPrefix("/static/", staticHandler),
+		ServerCfg:    serverCfg,
+		Portfolio:    portfolio,
+		Collector:    collector,
+		Hub:          hub,
+		Logger:       logger,
+		Templates:    tmpl,
+		StaticFS:     staticWithCache,
+		ProbeLimiter: middleware.NewRateLimiter(serverCfg.ProbeRateLimitPerMin, time.Minute),
 	}, nil
 }
 
-// RegisterRoutes configures all web UI, API, SSE, probe, and Prometheus endpoints.
+// RegisterRoutes configures public web UI, API, SSE, probe, and optional same-port metrics endpoints.
 func (a *App) RegisterRoutes() *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.Handle("GET /static/", a.StaticFS)
 	mux.HandleFunc("GET /{$}", a.handleHome)
 	mux.HandleFunc("GET /healthz", a.handleHealthz)
 	mux.HandleFunc("GET /readyz", a.handleReadyz)
-	mux.HandleFunc("GET /metrics", a.handleMetrics)
+	if a.ServerCfg.MetricsPort == "" || a.ServerCfg.MetricsPort == a.ServerCfg.Port {
+		mux.HandleFunc("GET /metrics", a.handleMetrics)
+	}
 	mux.HandleFunc("GET /api/v1/portfolio", a.handlePortfolioAPI)
 	mux.HandleFunc("GET /api/v1/telemetry", a.handleTelemetryAPI)
 	mux.HandleFunc("GET /api/v1/stream", a.handleStreamSSE)
-	mux.HandleFunc("POST /api/v1/probe-test", a.handleProbeTest)
+	mux.HandleFunc("POST /api/v1/probe-test", a.ProbeLimiter.Wrap(a.handleProbeTest))
 	return mux
+}
+
+// RegisterMetricsRoutes configures the internal-only Prometheus metrics and probe mux.
+func (a *App) RegisterMetricsRoutes() *http.ServeMux {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /metrics", a.handleMetrics)
+	mux.HandleFunc("GET /healthz", a.handleHealthz)
+	mux.HandleFunc("GET /readyz", a.handleReadyz)
+	return mux
+}
+
+func withStaticCacheControl(next http.Handler, env string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if env == "development" {
+			w.Header().Set("Cache-Control", "no-cache")
+		} else {
+			w.Header().Set("Cache-Control", "public, max-age=3600")
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (a *App) handleHome(w http.ResponseWriter, r *http.Request) {
@@ -104,6 +131,7 @@ func (a *App) handleHome(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
 	if err := a.Templates.ExecuteTemplate(w, "home.html", data); err != nil {
 		a.Logger.Error("render home template", "error", err)
 		http.Error(w, "template error", http.StatusInternalServerError)
@@ -132,6 +160,7 @@ func (a *App) handleReadyz(w http.ResponseWriter, _ *http.Request) {
 
 func (a *App) handleMetrics(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
 	_, _ = w.Write([]byte(a.Collector.PrometheusText()))
 }
 
@@ -150,14 +179,22 @@ func (a *App) handleStreamSSE(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	ch, cleanup, subscribed := a.Hub.TrySubscribe()
+	if !subscribed {
+		w.Header().Set("Retry-After", "5")
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{
+			"error": "maximum concurrent telemetry stream capacity reached",
+		})
+		return
+	}
+	defer cleanup()
+
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("X-Accel-Buffering", "no")
 
-	ch, cleanup := a.Hub.Subscribe()
-	defer cleanup()
-
+	rc := http.NewResponseController(w)
 	keepAlive := time.NewTicker(15 * time.Second)
 	defer keepAlive.Stop()
 
@@ -169,11 +206,13 @@ func (a *App) handleStreamSSE(w http.ResponseWriter, r *http.Request) {
 			if !open {
 				return
 			}
+			_ = rc.SetWriteDeadline(time.Now().Add(30 * time.Second))
 			if _, err := fmt.Fprintf(w, "event: telemetry\ndata: %s\n\n", payload); err != nil {
 				return
 			}
 			flusher.Flush()
 		case <-keepAlive.C:
+			_ = rc.SetWriteDeadline(time.Now().Add(30 * time.Second))
 			if _, err := fmt.Fprint(w, ": keepalive\n\n"); err != nil {
 				return
 			}
@@ -182,7 +221,9 @@ func (a *App) handleStreamSSE(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (a *App) handleProbeTest(w http.ResponseWriter, _ *http.Request) {
+func (a *App) handleProbeTest(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 4096)
+
 	if !a.ServerCfg.EnableLoadSim {
 		writeJSON(w, http.StatusForbidden, map[string]string{
 			"error": "probe simulation disabled in this environment",
@@ -190,7 +231,7 @@ func (a *App) handleProbeTest(w http.ResponseWriter, _ *http.Request) {
 		return
 	}
 
-	// Run a bounded burst of lightweight internal worker goroutines so visitors
+	// Run a bounded burst of internal worker goroutines so visitors
 	// can observe real goroutine, latency, and access-log changes on the live dashboard.
 	const workers = 8
 	var wg sync.WaitGroup
@@ -214,6 +255,7 @@ func (a *App) handleProbeTest(w http.ResponseWriter, _ *http.Request) {
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(payload)
 }

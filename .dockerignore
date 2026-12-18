@@ -3,10 +3,16 @@
 k8s
 helm
 *.md
+*.tar.gz
+*.tgz
 Dockerfile
 docker-compose.yml
 .dockerignore
 .gitignore
+.env
+.env.*
 bin/
 dist/
+main
 coverage.out
+

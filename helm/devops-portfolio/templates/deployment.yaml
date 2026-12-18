@@ -8,6 +8,12 @@ spec:
   {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
   {{- end }}
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
   selector:
     matchLabels:
       {{- include "devops-portfolio.selectorLabels" . | nindent 6 }}
@@ -17,10 +23,15 @@ spec:
         {{- include "devops-portfolio.selectorLabels" . | nindent 8 }}
       annotations:
         prometheus.io/scrape: "true"
-        prometheus.io/port: "8080"
+        prometheus.io/port: {{ .Values.metrics.port | quote }}
         prometheus.io/path: "/metrics"
+        {{- if .Values.portfolioJson }}
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- end }}
     spec:
+      serviceAccountName: {{ include "devops-portfolio.serviceAccountName" . }}
       automountServiceAccountToken: false
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
@@ -28,6 +39,22 @@ spec:
         fsGroup: 65532
         seccompProfile:
           type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "devops-portfolio.selectorLabels" . | nindent 14 }}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    {{- include "devops-portfolio.selectorLabels" . | nindent 20 }}
+                topologyKey: kubernetes.io/hostname
       containers:
         - name: {{ .Chart.Name }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
@@ -36,9 +63,14 @@ spec:
             - name: http
               containerPort: 8080
               protocol: TCP
+            - name: metrics
+              containerPort: {{ .Values.metrics.port }}
+              protocol: TCP
           env:
             - name: PORT
               value: "8080"
+            - name: METRICS_PORT
+              value: {{ .Values.metrics.port | quote }}
             - name: APP_ENV
               value: {{ .Values.env.appEnv | quote }}
             - name: APP_VERSION
@@ -47,6 +79,12 @@ spec:
               value: {{ .Values.env.telemetryIntervalMs | quote }}
             - name: ENABLE_PROBE_TEST
               value: {{ .Values.env.enableProbeTest | quote }}
+            - name: PROBE_RATE_LIMIT_PER_MIN
+              value: {{ .Values.env.probeRateLimitPerMin | quote }}
+            - name: MAX_SSE_CLIENTS
+              value: {{ .Values.env.maxSseClients | quote }}
+            - name: SHUTDOWN_TIMEOUT_SEC
+              value: {{ .Values.env.shutdownTimeoutSec | quote }}
             {{- if .Values.portfolioJson }}
             - name: PORTFOLIO_CONFIG_PATH
               value: "/app/config/portfolio.json"
@@ -57,18 +95,33 @@ spec:
               mountPath: /app/config
               readOnly: true
           {{- end }}
+          {{- if gt (int .Values.preStopSleepSeconds) 0 }}
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/app/devops-portfolio", "-prestop={{ .Values.preStopSleepSeconds }}s"]
+          {{- end }}
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 2
+            timeoutSeconds: 2
+            failureThreshold: 15
           livenessProbe:
             httpGet:
               path: /healthz
               port: http
-            initialDelaySeconds: 5
             periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
           readinessProbe:
             httpGet:
               path: /readyz
               port: http
-            initialDelaySeconds: 3
             periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 2
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           securityContext:

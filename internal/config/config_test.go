@@ -8,15 +8,26 @@ import (
 )
 
 func TestLoadServerConfigDefaults(t *testing.T) {
-	t.Setenv("PORT", ":9090")
+	t.Setenv("PORT", ":9091")
+	t.Setenv("METRICS_PORT", "9090")
 	t.Setenv("TELEMETRY_INTERVAL_MS", "200")
+	t.Setenv("APP_ENV", "production")
 
 	cfg := LoadServerConfig()
-	if cfg.Port != "9090" {
-		t.Fatalf("expected Port 9090, got %q", cfg.Port)
+	if cfg.Port != "9091" {
+		t.Fatalf("expected Port 9091, got %q", cfg.Port)
+	}
+	if cfg.MetricsPort != "9090" {
+		t.Fatalf("expected MetricsPort 9090, got %q", cfg.MetricsPort)
 	}
 	if cfg.SampleInterval.Milliseconds() != 500 {
 		t.Fatalf("expected minimum SampleInterval 500ms, got %v", cfg.SampleInterval)
+	}
+	if cfg.EnableLoadSim {
+		t.Fatal("expected EnableLoadSim false by default in production")
+	}
+	if cfg.MaxSSEClients != 100 {
+		t.Fatalf("expected MaxSSEClients 100, got %d", cfg.MaxSSEClients)
 	}
 }
 

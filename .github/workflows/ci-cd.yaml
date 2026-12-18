@@ -3,12 +3,16 @@ name: CI/CD Pipeline
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
-  packages: write
 
 jobs:
   test-and-vet:
@@ -20,7 +24,16 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
+          go-version: "1.24"
+
+      - name: Check Go formatting
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "Unformatted Go files:"
+            echo "$unformatted"
+            exit 1
+          fi
 
       - name: Run go vet
         run: go vet ./...
@@ -28,10 +41,19 @@ jobs:
       - name: Run unit tests with race detector
         run: go test -v -race -coverprofile=coverage.out ./...
 
-      - name: Build static binary
-        run: CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o bin/devops-portfolio .
+      - name: Run govulncheck
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          govulncheck ./...
 
-  helm-validate:
+      - name: Build static binary
+        run: |
+          APP_VER="${GITHUB_REF_NAME#v}"
+          CGO_ENABLED=0 go build -trimpath \
+            -ldflags="-s -w -X main.buildVersion=${APP_VER} -X main.buildCommit=${GITHUB_SHA}" \
+            -o bin/devops-portfolio .
+
+  manifests-validate:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -43,20 +65,34 @@ jobs:
       - name: Lint and template Helm chart
         run: |
           helm lint helm/devops-portfolio
-          helm template devops-portfolio helm/devops-portfolio > /dev/null
+          helm template devops-portfolio helm/devops-portfolio > /tmp/helm-rendered.yaml
+
+      - name: Validate Kubernetes and Helm manifests with kubeconform
+        run: |
+          docker run --rm -v "$PWD:/work" -v /tmp:/tmp ghcr.io/yannh/kubeconform:latest \
+            -strict -summary -ignore-missing-schemas -skip Kustomization \
+            /work/k8s /tmp/helm-rendered.yaml
 
   docker-build-and-push:
-    needs: [test-and-vet, helm-validate]
+    needs: [test-and-vet, manifests-validate]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      security-events: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        if: github.event_name == 'push'
+        uses: docker/setup-qemu-action@v3
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
       - name: Log in to GHCR
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -69,15 +105,57 @@ jobs:
         with:
           images: ghcr.io/${{ github.repository }}
           tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
             type=sha,prefix=sha-
             type=raw,value=latest,enable={{is_default_branch}}
 
-      - name: Build OCI image
+      - name: Build and scan local image on pull request
+        if: github.event_name == 'pull_request'
         uses: docker/build-push-action@v6
         with:
           context: .
-          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          load: true
+          tags: devops-portfolio:pr
+          build-args: |
+            APP_VERSION=pr-${{ github.run_number }}
+            GIT_COMMIT=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Trivy vulnerability scan (PR image)
+        if: github.event_name == 'pull_request'
+        uses: aquasecurity/trivy-action@0.29.0
+        with:
+          image-ref: devops-portfolio:pr
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+
+      - name: Build and push multi-arch OCI image
+        if: github.event_name == 'push'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: true
+          sbom: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            APP_VERSION=${{ steps.meta.outputs.version }}
+            GIT_COMMIT=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Trivy vulnerability scan (pushed image)
+        if: github.event_name == 'push'
+        uses: aquasecurity/trivy-action@0.29.0
+        with:
+          image-ref: ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH

@@ -12,18 +12,24 @@ import (
 
 // ServerConfig holds runtime HTTP server and operational settings.
 type ServerConfig struct {
-	Port              string
-	Env               string
-	AppName           string
-	AppVersion        string
-	GitCommit         string
-	ConfigPath        string
-	TemplatesDir      string
-	StaticDir         string
-	SampleInterval    time.Duration
-	ShutdownTimeout   time.Duration
-	ReadHeaderTimeout time.Duration
-	EnableLoadSim     bool
+	Port                 string
+	MetricsPort          string
+	Env                  string
+	AppName              string
+	AppVersion           string
+	GitCommit            string
+	ConfigPath           string
+	TemplatesDir         string
+	StaticDir            string
+	SampleInterval       time.Duration
+	ShutdownTimeout      time.Duration
+	ReadTimeout          time.Duration
+	ReadHeaderTimeout    time.Duration
+	IdleTimeout          time.Duration
+	MaxHeaderBytes       int
+	MaxSSEClients        int
+	ProbeRateLimitPerMin int
+	EnableLoadSim        bool
 }
 
 // PortfolioConfig represents all editable portfolio and cluster topology data.
@@ -119,10 +125,10 @@ type Achievement struct {
 
 // ClusterTopology holds optional cluster node and pipeline status entries.
 type ClusterTopology struct {
-	ClusterName string         `json:"clusterName"`
-	Provider    string         `json:"provider"`
-	Nodes       []ClusterNode  `json:"nodes"`
-	Pipelines   []PipelineRun  `json:"pipelines"`
+	ClusterName string        `json:"clusterName"`
+	Provider    string        `json:"provider"`
+	Nodes       []ClusterNode `json:"nodes"`
+	Pipelines   []PipelineRun `json:"pipelines"`
 }
 
 // ClusterNode describes a Kubernetes or infrastructure node summary.
@@ -147,28 +153,71 @@ type PipelineRun struct {
 
 // LoadServerConfig reads server configuration from environment variables with safe defaults.
 func LoadServerConfig() ServerConfig {
-	port := getEnv("PORT", "8080")
-	port = strings.TrimPrefix(port, ":")
+	env := getEnv("APP_ENV", "production")
+
+	port := normalizePort(getEnv("PORT", "8080"), "8080")
+	metricsPort := strings.TrimPrefix(getEnv("METRICS_PORT", "9090"), ":")
+	if metricsPort != "" && !isValidPort(metricsPort) {
+		metricsPort = "9090"
+	}
 
 	intervalMs := getEnvInt("TELEMETRY_INTERVAL_MS", 1500)
 	if intervalMs < 500 {
 		intervalMs = 500
 	}
 
-	return ServerConfig{
-		Port:              port,
-		Env:               getEnv("APP_ENV", "production"),
-		AppName:           getEnv("APP_NAME", "devops-portfolio-dashboard"),
-		AppVersion:        getEnv("APP_VERSION", "1.0.0"),
-		GitCommit:         getEnv("GIT_COMMIT", "dev"),
-		ConfigPath:        getEnv("PORTFOLIO_CONFIG_PATH", ""),
-		TemplatesDir:      getEnv("TEMPLATES_DIR", ""),
-		StaticDir:         getEnv("STATIC_DIR", ""),
-		SampleInterval:    time.Duration(intervalMs) * time.Millisecond,
-		ShutdownTimeout:   10 * time.Second,
-		ReadHeaderTimeout: 5 * time.Second,
-		EnableLoadSim:     getEnvBool("ENABLE_PROBE_TEST", true),
+	maxSSE := getEnvInt("MAX_SSE_CLIENTS", 100)
+	if maxSSE < 1 {
+		maxSSE = 1
 	}
+
+	probeLimit := getEnvInt("PROBE_RATE_LIMIT_PER_MIN", 12)
+	if probeLimit < 1 {
+		probeLimit = 1
+	}
+
+	shutdownSec := getEnvInt("SHUTDOWN_TIMEOUT_SEC", 10)
+	if shutdownSec < 1 {
+		shutdownSec = 10
+	}
+
+	// Default probe simulation to enabled in non-production environments and disabled in production
+	// unless explicitly enabled via ENABLE_PROBE_TEST=true.
+	defaultProbe := env != "production"
+
+	return ServerConfig{
+		Port:                 port,
+		MetricsPort:          metricsPort,
+		Env:                  env,
+		AppName:              getEnv("APP_NAME", "devops-portfolio-dashboard"),
+		AppVersion:           getEnv("APP_VERSION", "1.0.0"),
+		GitCommit:            getEnv("GIT_COMMIT", "dev"),
+		ConfigPath:           getEnv("PORTFOLIO_CONFIG_PATH", ""),
+		TemplatesDir:         getEnv("TEMPLATES_DIR", ""),
+		StaticDir:            getEnv("STATIC_DIR", ""),
+		SampleInterval:       time.Duration(intervalMs) * time.Millisecond,
+		ShutdownTimeout:      time.Duration(shutdownSec) * time.Second,
+		ReadTimeout:          15 * time.Second,
+		ReadHeaderTimeout:    5 * time.Second,
+		IdleTimeout:          60 * time.Second,
+		MaxHeaderBytes:       1 << 20, // 1 MiB
+		MaxSSEClients:        maxSSE,
+		ProbeRateLimitPerMin: probeLimit,
+		EnableLoadSim:        getEnvBool("ENABLE_PROBE_TEST", defaultProbe),
+	}
+}
+
+func normalizePort(raw, fallback string) string {
+	trimmed := strings.TrimPrefix(strings.TrimSpace(raw), ":")
+	if !isValidPort(trimmed) {
+		return fallback
+	}
+	return trimmed
+}
+
+func isValidPort(raw string) bool {
+	n, err := strconv.Atoi(raw)
+	return err == nil && n >= 1 && n <= 65535
 }
 
 // LoadPortfolio loads portfolio JSON from disk when ConfigPath is set (or local config/portfolio.json exists),

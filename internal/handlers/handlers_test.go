@@ -18,12 +18,15 @@ func newTestApp(t *testing.T) *App {
 	t.Helper()
 
 	serverCfg := config.ServerConfig{
-		Port:          "8080",
-		Env:           "test",
-		AppName:       "test-app",
-		AppVersion:    "0.1.0",
-		GitCommit:     "testsha",
-		EnableLoadSim: true,
+		Port:                 "8080",
+		MetricsPort:          "9090",
+		Env:                  "test",
+		AppName:              "test-app",
+		AppVersion:           "0.1.0",
+		GitCommit:            "testsha",
+		MaxSSEClients:        10,
+		ProbeRateLimitPerMin: 2,
+		EnableLoadSim:        true,
 	}
 	portfolio := config.PortfolioConfig{
 		Profile: config.Profile{
@@ -114,5 +117,46 @@ func TestTelemetryAndProbeEndpoints(t *testing.T) {
 	}
 	if snap.TotalRequests < 8 {
 		t.Fatalf("expected probe test to record >= 8 requests, got %d", snap.TotalRequests)
+	}
+}
+
+func TestProbeRateLimitAndMetricsIsolation(t *testing.T) {
+	app := newTestApp(t)
+	publicMux := app.RegisterRoutes()
+	metricsMux := app.RegisterMetricsRoutes()
+
+	// /metrics must not be served on the public mux when MetricsPort != Port.
+	reqPublicMetrics := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+	recPublicMetrics := httptest.NewRecorder()
+	publicMux.ServeHTTP(recPublicMetrics, reqPublicMetrics)
+	if recPublicMetrics.Code != http.StatusNotFound {
+		t.Fatalf("expected 404 for /metrics on public mux, got %d", recPublicMetrics.Code)
+	}
+
+	// /metrics must be served on the internal metrics mux.
+	reqInternalMetrics := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+	recInternalMetrics := httptest.NewRecorder()
+	metricsMux.ServeHTTP(recInternalMetrics, reqInternalMetrics)
+	if recInternalMetrics.Code != http.StatusOK {
+		t.Fatalf("expected 200 for /metrics on internal mux, got %d", recInternalMetrics.Code)
+	}
+
+	// ProbeRateLimitPerMin=2 -> 3rd POST within the window should return 429.
+	for i := 0; i < 2; i++ {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/probe-test", nil)
+		req.RemoteAddr = "203.0.113.10:12345"
+		rec := httptest.NewRecorder()
+		publicMux.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("request %d expected 200, got %d", i+1, rec.Code)
+		}
+	}
+
+	reqLimited := httptest.NewRequest(http.MethodPost, "/api/v1/probe-test", nil)
+	reqLimited.RemoteAddr = "203.0.113.10:12345"
+	recLimited := httptest.NewRecorder()
+	publicMux.ServeHTTP(recLimited, reqLimited)
+	if recLimited.Code != http.StatusTooManyRequests {
+		t.Fatalf("expected 429 on rate-limited probe-test, got %d", recLimited.Code)
 	}
 }

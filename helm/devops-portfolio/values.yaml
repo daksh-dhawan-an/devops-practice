@@ -1,23 +1,46 @@
 replicaCount: 2
 
 image:
-  repository: ghcr.io/yourusername/devops-portfolio-dashboard
+  repository: ghcr.io/daksh-dhawan-an/devops-practice
   pullPolicy: IfNotPresent
   tag: ""
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
 
 service:
   type: ClusterIP
   port: 80
 
+metrics:
+  port: 9090
+  serviceMonitor:
+    enabled: false
+    interval: 30s
+    scrapeTimeout: 10s
+    labels: {}
+
 env:
   appEnv: production
   telemetryIntervalMs: "1500"
-  enableProbeTest: "true"
+  enableProbeTest: "false"
+  probeRateLimitPerMin: "12"
+  maxSseClients: "100"
+  shutdownTimeoutSec: "15"
+
+terminationGracePeriodSeconds: 30
+preStopSleepSeconds: 5
 
 ingress:
   enabled: false
   className: nginx
   annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/limit-rps: "20"
+    nginx.ingress.kubernetes.io/limit-connections: "20"
     nginx.ingress.kubernetes.io/proxy-buffering: "off"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
@@ -33,6 +56,13 @@ autoscaling:
   minReplicas: 2
   maxReplicas: 6
   targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+networkPolicy:
+  enabled: true
 
 resources:
   requests:

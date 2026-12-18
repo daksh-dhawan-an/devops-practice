@@ -93,13 +93,13 @@
           <p class="eyebrow">Real-Time Observability</p>
           <h2 id="infra-heading">Live Infrastructure &amp; Runtime Telemetry</h2>
           <p class="section-desc">
-            Streamed directly from the Go backend via Server-Sent Events (<code>/api/v1/stream</code>) with Prometheus metrics on <code>/metrics</code>.
+            Streamed directly from the Go backend via Server-Sent Events (<code>/api/v1/stream</code>) with internal Prometheus metrics on port <code>{{.Server.MetricsPort}}</code>.
           </p>
         </div>
         <div class="section-controls">
-          <button type="button" id="probe-test-btn" class="btn btn-primary btn-sm">Run Live Probe Burst</button>
+          <button type="button" id="probe-test-btn" class="btn btn-primary btn-sm"{{if not .Server.EnableLoadSim}} disabled title="Probe simulation disabled in this environment"{{end}}>Run Live Probe Burst</button>
           <button type="button" id="stream-toggle-btn" class="btn btn-secondary btn-sm">Pause Stream</button>
-          <a class="btn btn-ghost btn-sm mono" href="/metrics" target="_blank" rel="noopener noreferrer">/metrics</a>
+          <a class="btn btn-ghost btn-sm mono" href="/api/v1/telemetry" target="_blank" rel="noopener noreferrer">/api/v1/telemetry</a>
         </div>
       </div>
 
@@ -238,8 +238,8 @@
               <span class="mono">/readyz</span>
               <span class="probe-result mono muted">pending</span>
             </div>
-            <div class="probe-item" data-endpoint="/metrics">
-              <span class="mono">/metrics</span>
+            <div class="probe-item" data-endpoint="/api/v1/portfolio">
+              <span class="mono">/api/v1/portfolio</span>
               <span class="probe-result mono muted">pending</span>
             </div>
             <div class="probe-item" data-endpoint="/api/v1/telemetry">

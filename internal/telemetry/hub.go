@@ -7,26 +7,44 @@ import (
 	"time"
 )
 
+const defaultMaxSSEClients = 100
+
 // Hub manages Server-Sent Events subscribers and broadcasts periodic telemetry snapshots.
 type Hub struct {
-	collector *Collector
-	mu        sync.RWMutex
-	clients   map[chan []byte]struct{}
+	collector  *Collector
+	maxClients int
+	mu         sync.RWMutex
+	clients    map[chan []byte]struct{}
+	closed     bool
 }
 
 // NewHub creates a new telemetry broadcast hub backed by the given Collector.
 func NewHub(collector *Collector) *Hub {
+	return NewHubWithLimit(collector, defaultMaxSSEClients)
+}
+
+// NewHubWithLimit creates a telemetry broadcast hub with an explicit maximum concurrent client cap.
+func NewHubWithLimit(collector *Collector, maxClients int) *Hub {
+	if maxClients < 1 {
+		maxClients = defaultMaxSSEClients
+	}
 	return &Hub{
-		collector: collector,
-		clients:   make(map[chan []byte]struct{}),
+		collector:  collector,
+		maxClients: maxClients,
+		clients:    make(map[chan []byte]struct{}),
 	}
 }
 
 // Subscribe registers a client channel and returns an unsubscribe cleanup function.
-func (h *Hub) Subscribe() (<-chan []byte, func()) {
+// If the hub is full or closed, ok is false.
+func (h *Hub) TrySubscribe() (<-chan []byte, func(), bool) {
 	ch := make(chan []byte, 4)
 
 	h.mu.Lock()
+	if h.closed || len(h.clients) >= h.maxClients {
+		h.mu.Unlock()
+		return nil, func() {}, false
+	}
 	h.clients[ch] = struct{}{}
 	h.mu.Unlock()
 	h.collector.IncSSE()
@@ -49,7 +67,25 @@ func (h *Hub) Subscribe() (<-chan []byte, func()) {
 		h.mu.Unlock()
 	}
 
+	return ch, cleanup, true
+}
+
+// Subscribe registers a client channel and returns an unsubscribe cleanup function.
+func (h *Hub) Subscribe() (<-chan []byte, func()) {
+	ch, cleanup, _ := h.TrySubscribe()
 	return ch, cleanup
+}
+
+// CloseAll closes all active subscriber channels so streaming HTTP handlers exit promptly on shutdown.
+func (h *Hub) CloseAll() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.closed = true
+	for ch := range h.clients {
+		delete(h.clients, ch)
+		close(ch)
+		h.collector.DecSSE()
+	}
 }
 
 // Start runs the periodic telemetry broadcast loop until ctx is canceled.
@@ -60,6 +96,7 @@ func (h *Hub) Start(ctx context.Context, interval time.Duration) {
 	for {
 		select {
 		case <-ctx.Done():
+			h.CloseAll()
 			return
 		case <-ticker.C:
 			h.broadcastOnce()

@@ -83,3 +83,28 @@ func TestHubSubscribeReceivesInitialAndUnsubscribes(t *testing.T) {
 		t.Fatalf("expected 0 active SSE clients after cleanup, got %d", got)
 	}
 }
+
+func TestHubMaxClientsAndCloseAll(t *testing.T) {
+	c := NewCollector("1.0.0", "dev")
+	hub := NewHubWithLimit(c, 1)
+
+	ch1, cleanup1, ok := hub.TrySubscribe()
+	if !ok {
+		t.Fatal("expected first subscriber to succeed")
+	}
+	defer cleanup1()
+
+	if _, _, ok2 := hub.TrySubscribe(); ok2 {
+		t.Fatal("expected second subscriber to be rejected when maxClients=1")
+	}
+
+	hub.CloseAll()
+	if got := c.Snapshot().ActiveSSE; got != 0 {
+		t.Fatalf("expected 0 active SSE clients after CloseAll, got %d", got)
+	}
+	// Drain initial payload then verify channel is closed.
+	<-ch1
+	if _, open := <-ch1; open {
+		t.Fatal("expected subscriber channel to be closed after CloseAll")
+	}
+}

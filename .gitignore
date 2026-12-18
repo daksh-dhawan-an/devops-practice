@@ -1,9 +1,13 @@
 bin/
 dist/
 coverage.out
+main
 *.exe
 *.test
+*.tar.gz
+*.tgz
 .DS_Store
 .env
 .env.*
 !.env.example
+

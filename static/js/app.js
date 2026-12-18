@@ -267,18 +267,32 @@
     const probeBtn = el("probe-test-btn");
     if (probeBtn) {
       probeBtn.addEventListener("click", async () => {
+        if (probeBtn.disabled) return;
         probeBtn.disabled = true;
         const originalText = probeBtn.textContent;
         probeBtn.textContent = "Running Probes...";
+        let statusLabel = "";
         try {
           const res = await fetch("/api/v1/probe-test", { method: "POST" });
           if (res.ok) {
             const data = await res.json();
             if (data.snapshot) updateDashboard(data.snapshot);
+          } else if (res.status === 429) {
+            statusLabel = "Rate Limited";
+          } else if (res.status === 403) {
+            statusLabel = "Disabled";
           }
         } finally {
-          probeBtn.disabled = false;
-          probeBtn.textContent = originalText;
+          if (statusLabel) {
+            probeBtn.textContent = statusLabel;
+            setTimeout(() => {
+              probeBtn.disabled = false;
+              probeBtn.textContent = originalText;
+            }, 2000);
+          } else {
+            probeBtn.disabled = false;
+            probeBtn.textContent = originalText;
+          }
         }
       });
     }
