@@ -1,0 +1,12 @@
+.git
+.github
+k8s
+helm
+*.md
+Dockerfile
+docker-compose.yml
+.dockerignore
+.gitignore
+bin/
+dist/
+coverage.out

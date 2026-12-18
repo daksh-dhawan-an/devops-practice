@@ -1,0 +1,111 @@
+{
+  "profile": {
+    "name": "Alex Rivera",
+    "handle": "alex-devops",
+    "title": "Senior DevOps & Platform Engineer",
+    "tagline": "Building resilient Kubernetes platforms, zero-downtime CI/CD pipelines, and observable cloud-native systems in Go.",
+    "location": "Remote / US-East",
+    "availability": "Open to Staff / Platform Roles",
+    "availabilityState": "operational",
+    "avatarInitials": "AR",
+    "email": "alex@example.dev",
+    "githubUrl": "https://github.com/yourusername",
+    "linkedinUrl": "https://linkedin.com/in/yourusername",
+    "resumeUrl": "#contact"
+  },
+  "highlights": [
+    { "label": "Production Uptime", "value": "99.98%", "detail": "Multi-region EKS + ArgoCD" },
+    { "label": "Deploy Frequency", "value": "40+/wk", "detail": "GitOps automated rollouts" },
+    { "label": "MTTR Reduction", "value": "-68%", "detail": "Prometheus + OpenTelemetry" },
+    { "label": "Container Footprint", "value": "14 MB", "detail": "Distroless static Go builds" }
+  ],
+  "skills": [
+    { "name": "Kubernetes", "category": "Orchestration", "level": "Production", "years": 5 },
+    { "name": "Docker & BuildKit", "category": "Containers", "level": "Production", "years": 6 },
+    { "name": "Go (Golang)", "category": "Backend & CLIs", "level": "Production", "years": 4 },
+    { "name": "Terraform & OpenTofu", "category": "IaC", "level": "Production", "years": 5 },
+    { "name": "GitHub Actions", "category": "CI/CD", "level": "Production", "years": 5 },
+    { "name": "ArgoCD & Helm", "category": "GitOps", "level": "Production", "years": 4 },
+    { "name": "Prometheus & Grafana", "category": "Observability", "level": "Production", "years": 5 },
+    { "name": "AWS & GCP", "category": "Cloud", "level": "Production", "years": 5 },
+    { "name": "Linux & Networking", "category": "Systems", "level": "Production", "years": 7 },
+    { "name": "eBPF / Cilium", "category": "Networking", "level": "Working", "years": 2 }
+  ],
+  "projects": [
+    {
+      "id": "gitops-eks-platform",
+      "title": "Multi-Region EKS GitOps Platform",
+      "category": "Kubernetes & GitOps",
+      "status": "Production",
+      "summary": "Zero-downtime internal developer platform running 120+ microservices across two AWS regions with automated canary rollouts.",
+      "architecture": "Provisioned VPC, EKS, Karpenter autoscaling, and RDS Aurora via modular Terraform. Deployed workloads using Helm charts synced by ArgoCD ApplicationSets with progressive delivery via Argo Rollouts.",
+      "impact": "Cut onboarding time for new microservices from 3 days to 15 minutes and reduced compute spend by 34% using Karpenter spot consolidation.",
+      "stack": ["Kubernetes", "Terraform", "ArgoCD", "Helm", "AWS EKS", "Karpenter"],
+      "repoUrl": "https://github.com/yourusername/eks-gitops-platform",
+      "liveUrl": "#infra-dashboard"
+    },
+    {
+      "id": "go-telemetry-gateway",
+      "title": "High-Throughput Go Observability Gateway",
+      "category": "Go & Observability",
+      "status": "Production",
+      "summary": "Lightweight Go service ingesting application telemetry, exposing Prometheus metrics, and streaming live diagnostics over SSE.",
+      "architecture": "Built on Go net/http with bounded ring buffers, lock-free atomic counters, structured slog JSON logging, and distroless multi-stage Docker images.",
+      "impact": "Handles 15k req/s per pod under 32 MB RSS memory with sub-2ms P95 handler latency.",
+      "stack": ["Go", "Prometheus", "SSE", "Docker", "Distroless"],
+      "repoUrl": "https://github.com/yourusername/go-telemetry-gateway",
+      "liveUrl": "#infra-dashboard"
+    },
+    {
+      "id": "supply-chain-cicd",
+      "title": "Hardened CI/CD & Container Supply Chain",
+      "category": "DevSecOps",
+      "status": "Production",
+      "summary": "Reusable GitHub Actions workflows with Trivy vulnerability scanning, SBOM generation, Cosign image signing, and automated Helm bumps.",
+      "architecture": "Enforces PR checks (go test -race, govulncheck, hadolint, kubeconform) before building multi-arch OCI images pushed to GHCR and signed via keyless OIDC.",
+      "impact": "Zero critical CVEs promoted to production and 100% artifact provenance across 18 repositories.",
+      "stack": ["GitHub Actions", "Trivy", "Cosign", "Helm", "Go"],
+      "repoUrl": "https://github.com/yourusername/hardened-cicd-templates",
+      "liveUrl": "#infra-dashboard"
+    }
+  ],
+  "experience": [
+    {
+      "role": "Senior DevOps / Platform Engineer",
+      "company": "CloudScale Systems",
+      "period": "2023 - Present",
+      "highlights": [
+        "Led migration of 45 stateful and stateless services to EKS with Helm and ArgoCD GitOps.",
+        "Implemented Prometheus + Alertmanager SLOs reducing P1 incident MTTR by 68%."
+      ]
+    },
+    {
+      "role": "Site Reliability Engineer",
+      "company": "FinStream Technologies",
+      "period": "2020 - 2023",
+      "highlights": [
+        "Automated multi-account AWS infrastructure with Terraform modules and CI policy checks.",
+        "Built Go internal CLI and health-probe services deployed across bare-metal and cloud nodes."
+      ]
+    }
+  ],
+  "certifications": [
+    { "name": "CKA: Certified Kubernetes Administrator", "issuer": "CNCF", "year": "2024" },
+    { "name": "AWS Certified Solutions Architect", "issuer": "AWS", "year": "2023" },
+    { "name": "HashiCorp Certified: Terraform Associate", "issuer": "HashiCorp", "year": "2023" }
+  ],
+  "clusterTopology": {
+    "clusterName": "prod-us-east-1",
+    "provider": "Kubernetes (Simulated Demo / Downward API Ready)",
+    "nodes": [
+      { "name": "node-pool-core-01", "role": "control-plane", "region": "us-east-1a", "status": "Ready", "cpu": "28%", "mem": "44%", "pods": 18 },
+      { "name": "node-pool-app-02", "role": "worker", "region": "us-east-1b", "status": "Ready", "cpu": "41%", "mem": "62%", "pods": 24 },
+      { "name": "node-pool-app-03", "role": "worker", "region": "us-east-1c", "status": "Ready", "cpu": "35%", "mem": "53%", "pods": 21 }
+    ],
+    "pipelines": [
+      { "name": "go-web-app / main", "stage": "Helm Rollout", "status": "Passing", "duration": "1m 42s", "commit": "a8f4c12" },
+      { "name": "infra-terraform / prod", "stage": "Plan & Drift Check", "status": "Passing", "duration": "2m 15s", "commit": "d93e01b" },
+      { "name": "sec-trivy-scan / nightly", "stage": "CVE & SBOM Audit", "status": "Passing", "duration": "54s", "commit": "f1298ac" }
+    ]
+  }
+}

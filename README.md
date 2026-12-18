@@ -1,0 +1,92 @@
+# Live DevOps Portfolio + Real-Time Infra Dashboard
+
+A production-ready Go web application modeled after the clean layout of [`iam-veeramalla/go-web-app`](https://github.com/iam-veeramalla/go-web-app.git), expanded into a customizable **Live DevOps Portfolio** and **Real-Time Infrastructure Telemetry Dashboard**.
+
+## Key Features
+
+- **Zero-Dependency Go 1.22+ Backend (`net/http` + `html/template`)**: Compiles into a single static binary with embedded templates, CSS/JS assets, and default portfolio config (`//go:embed`), with optional disk/ConfigMap overrides.
+- **Real-Time Infra Dashboard (SSE `/api/v1/stream`)**: Streams live Linux host CPU (`/proc/stat`), load averages (`/proc/loadavg`), memory (`/proc/meminfo`), Go runtime stats (goroutines, heap, GC pauses), rolling HTTP RPS & P95 latency, and an HTTP access log tail.
+- **Interactive Probe & Traffic Verification (`POST /api/v1/probe-test`)**: Triggers a bounded burst of internal Go worker probes so visitors can see live telemetry and logs react immediately.
+- **Production Observability & Probes**:
+  - `GET /healthz` — Kubernetes liveness probe
+  - `GET /readyz` — Kubernetes readiness probe (marks `503` while draining on `SIGTERM`)
+  - `GET /metrics` — Prometheus text exposition endpoint (`0.0.4`)
+  - `GET /api/v1/telemetry` & `GET /api/v1/portfolio` — JSON APIs
+- **Production Hardening**: Structured `slog` JSON logging, graceful shutdown, strict Content Security Policy (no inline scripts/styles), distroless non-root Docker image, Kubernetes manifests, Helm chart, and GitHub Actions CI/CD.
+
+## Project Structure
+
+```text
+devops-portfolio-dashboard/
+├── main.go                       # Entrypoint + //go:embed assets + graceful shutdown
+├── go.mod                        # Pure Go stdlib module
+├── config/
+│   └── portfolio.json            # Edit this file to customize your portfolio & cluster cards
+├── internal/
+│   ├── config/                   # Env + JSON config loader & validation + tests
+│   ├── telemetry/                # /proc + runtime collector, SSE hub, Prometheus formatter + tests
+│   ├── middleware/               # Security headers, panic recovery, slog request logging
+│   └── handlers/                 # SSR home, health probes, SSE stream, JSON APIs + tests
+├── templates/
+│   └── home.html                 # Server-rendered DevOps portfolio + infra dashboard
+├── static/
+│   ├── css/style.css             # Dark/light responsive observability UI
+│   ├── js/app.js                 # EventSource SSE client, SVG trend chart, modals, skill filters
+│   └── favicon.svg
+├── k8s/                          # Deployment, Service, Ingress (SSE-ready), ConfigMap, HPA
+├── helm/devops-portfolio/        # Parameterized Helm chart
+├── .github/workflows/ci-cd.yaml  # Go test/vet, Helm lint, Docker build & GHCR push
+├── Dockerfile                    # Multi-stage static Go build -> distroless nonroot
+├── docker-compose.yml            # Local containerized run
+└── Makefile                      # Common dev, test, build, and deploy commands
+```
+
+## Quick Start
+
+### 1. Customize Your Portfolio
+Edit [`config/portfolio.json`](config/portfolio.json) with your name, bio, skills, projects, experience, certifications, and cluster topology cards.
+
+### 2. Run Locally with Go
+```bash
+# Development mode (hot-reads templates/ and static/ from disk)
+APP_ENV=development go run main.go
+
+# Or standard run
+go run main.go
+```
+Visit `http://localhost:8080`.
+
+### 3. Run Tests
+```bash
+go vet ./...
+go test -v -race -cover ./...
+```
+
+### 4. Run with Docker / Compose
+```bash
+docker compose up --build
+```
+
+### 5. Deploy to Kubernetes / Helm
+Update the image repository in `k8s/deployment.yaml` or `helm/devops-portfolio/values.yaml`:
+```bash
+# Raw manifests
+kubectl apply -f k8s/
+
+# Or Helm
+helm upgrade --install devops-portfolio ./helm/devops-portfolio \
+  --set image.repository=ghcr.io/yourusername/devops-portfolio-dashboard \
+  --set image.tag=latest
+```
+
+## Environment Variables
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `PORT` | `8080` | HTTP listen port |
+| `APP_ENV` | `production` | `development` uses disk assets & text logs; `production` uses embedded assets & JSON logs |
+| `APP_VERSION` | `1.0.0` | Exposed in `/healthz`, `/metrics`, and UI footer |
+| `GIT_COMMIT` | `dev` | Commit SHA metadata |
+| `PORTFOLIO_CONFIG_PATH` | `""` | Path to external `portfolio.json` (e.g., mounted K8s ConfigMap) |
+| `TELEMETRY_INTERVAL_MS` | `1500` | SSE telemetry broadcast interval (min `500`) |
+| `ENABLE_PROBE_TEST` | `true` | Enables `POST /api/v1/probe-test` interactive burst button |

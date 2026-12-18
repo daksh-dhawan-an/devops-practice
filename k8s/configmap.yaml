@@ -1,0 +1,78 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: devops-portfolio-config
+  labels:
+    app: devops-portfolio
+data:
+  portfolio.json: |
+    {
+      "profile": {
+        "name": "Alex Rivera",
+        "handle": "alex-devops",
+        "title": "Senior DevOps & Platform Engineer",
+        "tagline": "Building resilient Kubernetes platforms, zero-downtime CI/CD pipelines, and observable cloud-native systems in Go.",
+        "location": "Remote / US-East",
+        "availability": "Open to Staff / Platform Roles",
+        "availabilityState": "operational",
+        "avatarInitials": "AR",
+        "email": "alex@example.dev",
+        "githubUrl": "https://github.com/yourusername",
+        "linkedinUrl": "https://linkedin.com/in/yourusername",
+        "resumeUrl": "#contact"
+      },
+      "highlights": [
+        { "label": "Production Uptime", "value": "99.98%", "detail": "Multi-region EKS + ArgoCD" },
+        { "label": "Deploy Frequency", "value": "40+/wk", "detail": "GitOps automated rollouts" },
+        { "label": "MTTR Reduction", "value": "-68%", "detail": "Prometheus + OpenTelemetry" },
+        { "label": "Container Footprint", "value": "14 MB", "detail": "Distroless static Go builds" }
+      ],
+      "skills": [
+        { "name": "Kubernetes", "category": "Orchestration", "level": "Production", "years": 5 },
+        { "name": "Docker & BuildKit", "category": "Containers", "level": "Production", "years": 6 },
+        { "name": "Go (Golang)", "category": "Backend & CLIs", "level": "Production", "years": 4 },
+        { "name": "Terraform & OpenTofu", "category": "IaC", "level": "Production", "years": 5 },
+        { "name": "GitHub Actions", "category": "CI/CD", "level": "Production", "years": 5 },
+        { "name": "ArgoCD & Helm", "category": "GitOps", "level": "Production", "years": 4 },
+        { "name": "Prometheus & Grafana", "category": "Observability", "level": "Production", "years": 5 },
+        { "name": "AWS & GCP", "category": "Cloud", "level": "Production", "years": 5 }
+      ],
+      "projects": [
+        {
+          "id": "gitops-eks-platform",
+          "title": "Multi-Region EKS GitOps Platform",
+          "category": "Kubernetes & GitOps",
+          "status": "Production",
+          "summary": "Zero-downtime internal developer platform running 120+ microservices across two AWS regions with automated canary rollouts.",
+          "architecture": "Provisioned VPC, EKS, Karpenter autoscaling, and RDS Aurora via modular Terraform. Deployed workloads using Helm charts synced by ArgoCD ApplicationSets.",
+          "impact": "Cut onboarding time from 3 days to 15 minutes and reduced compute spend by 34%.",
+          "stack": ["Kubernetes", "Terraform", "ArgoCD", "Helm", "AWS EKS"],
+          "repoUrl": "https://github.com/yourusername/eks-gitops-platform",
+          "liveUrl": "#infra-dashboard"
+        }
+      ],
+      "experience": [
+        {
+          "role": "Senior DevOps / Platform Engineer",
+          "company": "CloudScale Systems",
+          "period": "2023 - Present",
+          "highlights": [
+            "Led migration of 45 services to EKS with Helm and ArgoCD GitOps.",
+            "Implemented Prometheus + Alertmanager SLOs reducing P1 incident MTTR by 68%."
+          ]
+        }
+      ],
+      "certifications": [
+        { "name": "CKA: Certified Kubernetes Administrator", "issuer": "CNCF", "year": "2024" }
+      ],
+      "clusterTopology": {
+        "clusterName": "prod-k8s-cluster",
+        "provider": "Kubernetes Production",
+        "nodes": [
+          { "name": "node-pool-core-01", "role": "control-plane", "region": "us-east-1a", "status": "Ready", "cpu": "28%", "mem": "44%", "pods": 18 }
+        ],
+        "pipelines": [
+          { "name": "devops-portfolio / main", "stage": "Helm Rollout", "status": "Passing", "duration": "1m 42s", "commit": "main" }
+        ]
+      }
+    }

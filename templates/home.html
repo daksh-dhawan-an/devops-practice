@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Portfolio.Profile.Name}} — {{.Portfolio.Profile.Title}} | Live Infra</title>
+  <meta name="description" content="{{.Portfolio.Profile.Tagline}}">
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="/static/js/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#">
+        <span class="brand-mark" aria-hidden="true">{{.Portfolio.Profile.AvatarInitials}}</span>
+        <span class="brand-text">
+          <strong>{{.Portfolio.Profile.Handle}}</strong>
+          <small id="runtime-env-pill">{{.InitialSnapshot.Environment}}</small>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#infra-dashboard">Live Infra</a>
+        <a href="#projects">Projects</a>
+        <a href="#stack">Stack</a>
+        <a href="#experience">Experience</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <span id="stream-badge" class="status-pill status-connecting" role="status" aria-live="polite">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span id="stream-status-text">Connecting</span>
+        </span>
+        <button type="button" id="theme-toggle" class="btn btn-ghost btn-sm" aria-label="Toggle color theme">
+          Theme
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <!-- Hero / DevOps Portfolio Overview -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-main">
+        <div class="availability-row">
+          <span class="status-pill status-ok">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            {{.Portfolio.Profile.Availability}}
+          </span>
+          <span class="meta-chip">{{.Portfolio.Profile.Location}}</span>
+          <span class="meta-chip mono" id="hero-host-chip">host: {{.InitialSnapshot.Hostname}}</span>
+        </div>
+
+        <h1 id="hero-title">{{.Portfolio.Profile.Name}}</h1>
+        <p class="hero-subtitle">{{.Portfolio.Profile.Title}}</p>
+        <p class="hero-tagline">{{.Portfolio.Profile.Tagline}}</p>
+
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="#infra-dashboard">Inspect Live Infra</a>
+          {{if .Portfolio.Profile.GitHubURL}}
+          <a class="btn btn-secondary" href="{{.Portfolio.Profile.GitHubURL}}" target="_blank" rel="noopener noreferrer">GitHub</a>
+          {{end}}
+          {{if .Portfolio.Profile.LinkedInURL}}
+          <a class="btn btn-secondary" href="{{.Portfolio.Profile.LinkedInURL}}" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+          {{end}}
+          {{if .Portfolio.Profile.Email}}
+          <a class="btn btn-ghost" href="mailto:{{.Portfolio.Profile.Email}}">Email</a>
+          {{end}}
+        </div>
+      </div>
+
+      <div class="highlights-grid" aria-label="Key Engineering Metrics">
+        {{range .Portfolio.Highlights}}
+        <article class="kpi-card">
+          <span class="kpi-label">{{.Label}}</span>
+          <strong class="kpi-value">{{.Value}}</strong>
+          <span class="kpi-detail">{{.Detail}}</span>
+        </article>
+        {{end}}
+      </div>
+    </section>
+
+    <!-- Real-Time Infra Dashboard -->
+    <section id="infra-dashboard" class="section" aria-labelledby="infra-heading">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">Real-Time Observability</p>
+          <h2 id="infra-heading">Live Infrastructure &amp; Runtime Telemetry</h2>
+          <p class="section-desc">
+            Streamed directly from the Go backend via Server-Sent Events (<code>/api/v1/stream</code>) with Prometheus metrics on <code>/metrics</code>.
+          </p>
+        </div>
+        <div class="section-controls">
+          <button type="button" id="probe-test-btn" class="btn btn-primary btn-sm">Run Live Probe Burst</button>
+          <button type="button" id="stream-toggle-btn" class="btn btn-secondary btn-sm">Pause Stream</button>
+          <a class="btn btn-ghost btn-sm mono" href="/metrics" target="_blank" rel="noopener noreferrer">/metrics</a>
+        </div>
+      </div>
+
+      <!-- 4 Live Telemetry Metric Cards -->
+      <div class="telemetry-grid">
+        <article class="metric-card">
+          <div class="metric-head">
+            <span>Host / Container CPU</span>
+            <span class="mono muted" id="metric-cores">{{.InitialSnapshot.CPUCores}} cores</span>
+          </div>
+          <div class="metric-main">
+            <strong class="metric-number" id="metric-cpu">{{printf "%.1f" .InitialSnapshot.CPUUsagePct}}%</strong>
+            <span class="metric-sub mono" id="metric-load">load {{printf "%.2f" .InitialSnapshot.Load1}} / {{printf "%.2f" .InitialSnapshot.Load5}}</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill progress-cpu" id="bar-cpu"></div>
+          </div>
+        </article>
+
+        <article class="metric-card">
+          <div class="metric-head">
+            <span>Memory &amp; Go Heap</span>
+            <span class="mono muted" id="metric-mem-pct">{{printf "%.1f" .InitialSnapshot.MemUsagePct}}%</span>
+          </div>
+          <div class="metric-main">
+            <strong class="metric-number" id="metric-mem-used">{{printf "%.0f" .InitialSnapshot.MemUsedMB}} MB</strong>
+            <span class="metric-sub mono" id="metric-heap">heap {{printf "%.2f" .InitialSnapshot.HeapAllocMB}} MB · GC {{.InitialSnapshot.NumGC}}</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill progress-mem" id="bar-mem"></div>
+          </div>
+        </article>
+
+        <article class="metric-card">
+          <div class="metric-head">
+            <span>HTTP Traffic &amp; Latency</span>
+            <span class="mono muted" id="metric-reqs-total">{{.InitialSnapshot.TotalRequests}} reqs</span>
+          </div>
+          <div class="metric-main">
+            <strong class="metric-number" id="metric-rps">{{printf "%.2f" .InitialSnapshot.RequestsPerSec}} req/s</strong>
+            <span class="metric-sub mono" id="metric-latency">avg {{printf "%.2f" .InitialSnapshot.AvgLatencyMs}}ms · p95 {{printf "%.2f" .InitialSnapshot.P95LatencyMs}}ms</span>
+          </div>
+          <div class="metric-foot mono">
+            <span>5xx errors: <strong id="metric-errors">{{.InitialSnapshot.ErrorsTotal}}</strong></span>
+            <span>SSE clients: <strong id="metric-sse">{{.InitialSnapshot.ActiveSSE}}</strong></span>
+          </div>
+        </article>
+
+        <article class="metric-card">
+          <div class="metric-head">
+            <span>Go Runtime &amp; Build</span>
+            <span class="mono muted" id="metric-go-ver">{{.InitialSnapshot.GoVersion}}</span>
+          </div>
+          <div class="metric-main">
+            <strong class="metric-number" id="metric-uptime">{{.InitialSnapshot.UptimeHuman}}</strong>
+            <span class="metric-sub mono" id="metric-goroutines">{{.InitialSnapshot.Goroutines}} goroutines · {{.InitialSnapshot.GoOSArch}}</span>
+          </div>
+          <div class="metric-foot mono">
+            <span>v{{.InitialSnapshot.AppVersion}}</span>
+            <span>sha: {{.InitialSnapshot.GitCommit}}</span>
+          </div>
+        </article>
+      </div>
+
+      <!-- Live Telemetry SVG Chart -->
+      <div class="panel chart-panel">
+        <div class="panel-header">
+          <div>
+            <h3>Live Telemetry Stream (Rolling 40 Samples)</h3>
+            <p class="muted">Real-time CPU %, Memory %, and P95 Handler Latency (ms)</p>
+          </div>
+          <div class="chart-legend" aria-label="Chart Legend">
+            <span class="legend-item"><i class="swatch swatch-cpu"></i>CPU %</span>
+            <span class="legend-item"><i class="swatch swatch-mem"></i>Memory %</span>
+            <span class="legend-item"><i class="swatch swatch-lat"></i>P95 Latency (ms)</span>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <svg id="telemetry-chart" viewBox="0 0 800 200" preserveAspectRatio="none" role="img" aria-label="Real-time CPU, memory, and latency line chart"></svg>
+        </div>
+      </div>
+
+      <!-- Logs + Probes + Cluster Topology -->
+      <div class="infra-split">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h3>Live HTTP Access Log Tail</h3>
+              <p class="muted">Recent requests recorded by Go middleware</p>
+            </div>
+            <span class="meta-chip mono" id="last-updated-chip">syncing...</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Time (UTC)</th>
+                  <th>Method</th>
+                  <th>Path</th>
+                  <th>Status</th>
+                  <th>Latency</th>
+                </tr>
+              </thead>
+              <tbody id="access-log-body">
+                {{range .InitialSnapshot.RecentLogs}}
+                <tr>
+                  <td class="mono">{{.Timestamp}}</td>
+                  <td class="mono">{{.Method}}</td>
+                  <td class="mono">{{.Path}}</td>
+                  <td><span class="code-badge code-{{if ge .Status 500}}err{{else if ge .Status 400}}warn{{else}}ok{{end}}">{{.Status}}</span></td>
+                  <td class="mono">{{printf "%.2f" .DurationMs}} ms</td>
+                </tr>
+                {{else}}
+                <tr><td colspan="5" class="muted">Waiting for HTTP traffic...</td></tr>
+                {{end}}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h3>Service Probes &amp; Cluster Topology</h3>
+              <p class="muted">{{.Portfolio.ClusterTopology.ClusterName}} · {{.Portfolio.ClusterTopology.Provider}}</p>
+            </div>
+            <button type="button" id="check-probes-btn" class="btn btn-ghost btn-sm">Ping Probes</button>
+          </div>
+
+          <div class="probe-grid" id="probe-grid">
+            <div class="probe-item" data-endpoint="/healthz">
+              <span class="mono">/healthz</span>
+              <span class="probe-result mono muted">pending</span>
+            </div>
+            <div class="probe-item" data-endpoint="/readyz">
+              <span class="mono">/readyz</span>
+              <span class="probe-result mono muted">pending</span>
+            </div>
+            <div class="probe-item" data-endpoint="/metrics">
+              <span class="mono">/metrics</span>
+              <span class="probe-result mono muted">pending</span>
+            </div>
+            <div class="probe-item" data-endpoint="/api/v1/telemetry">
+              <span class="mono">/api/v1/telemetry</span>
+              <span class="probe-result mono muted">pending</span>
+            </div>
+          </div>
+
+          <h4 class="sub-heading">Nodes</h4>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Node</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>CPU / Mem</th>
+                  <th>Pods</th>
+                </tr>
+              </thead>
+              <tbody>
+                {{range .Portfolio.ClusterTopology.Nodes}}
+                <tr>
+                  <td class="mono">{{.Name}}</td>
+                  <td>{{.Role}}</td>
+                  <td><span class="code-badge code-ok">{{.Status}}</span></td>
+                  <td class="mono">{{.CPU}} / {{.Mem}}</td>
+                  <td class="mono">{{.Pods}}</td>
+                </tr>
+                {{end}}
+              </tbody>
+            </table>
+          </div>
+
+          <h4 class="sub-heading">Recent CI/CD Pipelines</h4>
+          <div class="pipeline-list">
+            {{range .Portfolio.ClusterTopology.Pipelines}}
+            <div class="pipeline-row">
+              <div>
+                <strong class="mono">{{.Name}}</strong>
+                <span class="muted"> · {{.Stage}} ({{.Commit}})</span>
+              </div>
+              <div class="pipeline-meta">
+                <span class="mono muted">{{.Duration}}</span>
+                <span class="code-badge code-ok">{{.Status}}</span>
+              </div>
+            </div>
+            {{end}}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Projects & Case Studies -->
+    <section id="projects" class="section" aria-labelledby="projects-heading">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">Architecture &amp; Delivery</p>
+          <h2 id="projects-heading">Production DevOps Projects</h2>
+        </div>
+      </div>
+
+      <div class="projects-grid">
+        {{range .Portfolio.Projects}}
+        <article class="project-card">
+          <div class="project-top">
+            <span class="meta-chip">{{.Category}}</span>
+            <span class="code-badge code-ok">{{.Status}}</span>
+          </div>
+          <h3>{{.Title}}</h3>
+          <p>{{.Summary}}</p>
+          <div class="tag-list">
+            {{range .Stack}}
+            <span class="tag">{{.}}</span>
+            {{end}}
+          </div>
+          <div class="project-actions">
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm inspect-project-btn"
+              data-title="{{.Title}}"
+              data-category="{{.Category}}"
+              data-status="{{.Status}}"
+              data-summary="{{.Summary}}"
+              data-architecture="{{.Architecture}}"
+              data-impact="{{.Impact}}"
+              data-repo="{{.RepoURL}}"
+            >
+              Inspect Architecture
+            </button>
+            {{if .RepoURL}}
+            <a class="btn btn-ghost btn-sm" href="{{.RepoURL}}" target="_blank" rel="noopener noreferrer">Source Repo</a>
+            {{end}}
+          </div>
+        </article>
+        {{end}}
+      </div>
+    </section>
+
+    <!-- Skills & Tooling -->
+    <section id="stack" class="section" aria-labelledby="stack-heading">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">Capabilities</p>
+          <h2 id="stack-heading">Core Stack &amp; Tooling</h2>
+        </div>
+        <div class="filter-bar" id="skill-filters" role="group" aria-label="Filter skills by category">
+          <button type="button" class="filter-btn active" data-category="all">All</button>
+        </div>
+      </div>
+
+      <div class="skills-grid" id="skills-grid">
+        {{range .Portfolio.Skills}}
+        <article class="skill-card" data-category="{{.Category}}">
+          <div class="skill-top">
+            <strong>{{.Name}}</strong>
+            <span class="meta-chip">{{.Category}}</span>
+          </div>
+          <div class="skill-meta">
+            <span>{{.Level}}</span>
+            <span class="mono">{{.Years}} yrs</span>
+          </div>
+        </article>
+        {{end}}
+      </div>
+    </section>
+
+    <!-- Experience & Certifications -->
+    <section id="experience" class="section" aria-labelledby="exp-heading">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">Background</p>
+          <h2 id="exp-heading">Experience &amp; Certifications</h2>
+        </div>
+      </div>
+
+      <div class="exp-layout">
+        <div class="panel">
+          <h3>Experience</h3>
+          <div class="timeline">
+            {{range .Portfolio.Experience}}
+            <article class="timeline-item">
+              <div class="timeline-head">
+                <strong>{{.Role}}</strong>
+                <span class="mono muted">{{.Period}}</span>
+              </div>
+              <p class="timeline-company">{{.Company}}</p>
+              <ul>
+                {{range .Highlights}}
+                <li>{{.}}</li>
+                {{end}}
+              </ul>
+            </article>
+            {{end}}
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Certifications</h3>
+          <div class="cert-list">
+            {{range .Portfolio.Certifications}}
+            <article class="cert-item">
+              <div>
+                <strong>{{.Name}}</strong>
+                <p class="muted">{{.Issuer}}</p>
+              </div>
+              <span class="meta-chip mono">{{.Year}}</span>
+            </article>
+            {{end}}
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="contact">
+    <div class="container footer-inner">
+      <p>
+        <strong>{{.Portfolio.Profile.Name}}</strong> · Built with Go <code>net/http</code>, <code>html/template</code>, SSE &amp; Prometheus.
+      </p>
+      <p class="mono muted">
+        {{.Server.AppName}} v{{.Server.AppVersion}} ({{.Server.GitCommit}})
+      </p>
+    </div>
+  </footer>
+
+  <!-- Native HTML Dialog for Project Architecture Inspection -->
+  <dialog id="project-dialog" class="project-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-header">
+      <div>
+        <span id="dialog-category" class="meta-chip"></span>
+        <h3 id="dialog-title"></h3>
+      </div>
+      <button type="button" id="dialog-close" class="btn btn-ghost btn-sm" aria-label="Close dialog">Close</button>
+    </div>
+    <div class="dialog-body">
+      <p id="dialog-summary"></p>
+      <h4>Architecture</h4>
+      <p id="dialog-architecture"></p>
+      <h4>Production Impact</h4>
+      <p id="dialog-impact"></p>
+    </div>
+    <div class="dialog-footer">
+      <a id="dialog-repo-link" class="btn btn-primary btn-sm" href="#" target="_blank" rel="noopener noreferrer">View Repository</a>
+    </div>
+  </dialog>
+</body>
+</html>
