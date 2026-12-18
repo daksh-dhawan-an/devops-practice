@@ -8,71 +8,124 @@ data:
   portfolio.json: |
     {
       "profile": {
-        "name": "Alex Rivera",
-        "handle": "alex-devops",
-        "title": "Senior DevOps & Platform Engineer",
-        "tagline": "Building resilient Kubernetes platforms, zero-downtime CI/CD pipelines, and observable cloud-native systems in Go.",
-        "location": "Remote / US-East",
-        "availability": "Open to Staff / Platform Roles",
+        "name": "Daksh Dhawan",
+        "handle": "daksh-dhawan",
+        "title": "DevOps & Cloud Engineering Intern",
+        "tagline": "Third-year B.Tech Electronics & Computer Engineering student (Class of 2028) with hands-on experience in AWS cloud administration, Linux, Docker, Kubernetes, and CI/CD automation.",
+        "location": "Ambala / Mohali, India",
+        "availability": "Seeking DevOps / Cloud / SRE Internship",
         "availabilityState": "operational",
-        "avatarInitials": "AR",
-        "email": "alex@example.dev",
-        "githubUrl": "https://github.com/yourusername",
-        "linkedinUrl": "https://linkedin.com/in/yourusername",
-        "resumeUrl": "#contact"
+        "avatarInitials": "DD",
+        "email": "dhawandaksh497@gmail.com",
+        "phone": "+91-8570888881",
+        "githubUrl": "",
+        "linkedinUrl": "https://www.linkedin.com/in/daksh-dhawan",
+        "resumeUrl": "#experience"
       },
       "highlights": [
-        { "label": "Production Uptime", "value": "99.98%", "detail": "Multi-region EKS + ArgoCD" },
-        { "label": "Deploy Frequency", "value": "40+/wk", "detail": "GitOps automated rollouts" },
-        { "label": "MTTR Reduction", "value": "-68%", "detail": "Prometheus + OpenTelemetry" },
-        { "label": "Container Footprint", "value": "14 MB", "detail": "Distroless static Go builds" }
+        { "label": "Degree Track", "value": "B.Tech ECE", "detail": "CGC Landran · Class of 2028" },
+        { "label": "Cloud Internship", "value": "AWS Intern", "detail": "ThinkNEXT Technologies (2026)" },
+        { "label": "Hackathons", "value": "2nd Prize", "detail": "Eureka 2026 · SIH 2025 Lead" },
+        { "label": "Core Stack", "value": "AWS + K8s", "detail": "Docker, CI/CD, Linux, Terraform" }
       ],
       "skills": [
-        { "name": "Kubernetes", "category": "Orchestration", "level": "Production", "years": 5 },
-        { "name": "Docker & BuildKit", "category": "Containers", "level": "Production", "years": 6 },
-        { "name": "Go (Golang)", "category": "Backend & CLIs", "level": "Production", "years": 4 },
-        { "name": "Terraform & OpenTofu", "category": "IaC", "level": "Production", "years": 5 },
-        { "name": "GitHub Actions", "category": "CI/CD", "level": "Production", "years": 5 },
-        { "name": "ArgoCD & Helm", "category": "GitOps", "level": "Production", "years": 4 },
-        { "name": "Prometheus & Grafana", "category": "Observability", "level": "Production", "years": 5 },
-        { "name": "AWS & GCP", "category": "Cloud", "level": "Production", "years": 5 }
+        { "name": "AWS (EC2, S3, IAM, VPC, CodeBuild, CloudFront)", "category": "Cloud & Infra", "level": "Hands-on", "focus": "Compute, Storage, CDN, IAM" },
+        { "name": "Linux (Ubuntu, Debian) & Networking", "category": "Cloud & Infra", "level": "Hands-on", "focus": "Admin & Troubleshooting" },
+        { "name": "Docker", "category": "Containers & Orchestration", "level": "Hands-on", "focus": "Containerization" },
+        { "name": "Kubernetes", "category": "Containers & Orchestration", "level": "Hands-on", "focus": "Workloads & Probes" },
+        { "name": "Git, GitHub & GitHub Actions", "category": "CI/CD", "level": "Hands-on", "focus": "Branching & Automation" },
+        { "name": "Jenkins & CI/CD Pipelines", "category": "CI/CD", "level": "Hands-on", "focus": "Build & Release Flows" },
+        { "name": "Prometheus & Grafana", "category": "Monitoring & IaC", "level": "Hands-on", "focus": "Metrics & Dashboards" },
+        { "name": "Terraform", "category": "Monitoring & IaC", "level": "Hands-on", "focus": "Infrastructure as Code" },
+        { "name": "C++ & C (Basics)", "category": "Programming & Scripting", "level": "Hands-on", "focus": "OOP, DSA, System Tools" },
+        { "name": "Python & Bash / Shell Scripting", "category": "Programming & Scripting", "level": "Hands-on", "focus": "Automation & CLI" }
       ],
       "projects": [
         {
-          "id": "gitops-eks-platform",
-          "title": "Multi-Region EKS GitOps Platform",
-          "category": "Kubernetes & GitOps",
-          "status": "Production",
-          "summary": "Zero-downtime internal developer platform running 120+ microservices across two AWS regions with automated canary rollouts.",
-          "architecture": "Provisioned VPC, EKS, Karpenter autoscaling, and RDS Aurora via modular Terraform. Deployed workloads using Helm charts synced by ArgoCD ApplicationSets.",
-          "impact": "Cut onboarding time from 3 days to 15 minutes and reduced compute spend by 34%.",
-          "stack": ["Kubernetes", "Terraform", "ArgoCD", "Helm", "AWS EKS"],
-          "repoUrl": "https://github.com/yourusername/eks-gitops-platform",
+          "id": "aws-static-cicd",
+          "title": "Automated Static Website Hosting CI/CD Pipeline",
+          "category": "AWS & CI/CD",
+          "status": "Completed",
+          "summary": "Designed and implemented an automated CI/CD pipeline connecting GitHub to AWS CodeBuild, Amazon S3, and CloudFront for streamlined static site deployments.",
+          "architecture": "Managed source code versioning on GitHub using structured branching workflows and commit conventions in a Linux environment, triggering AWS CodeBuild builds to package and sync static assets to Amazon S3 distributed via CloudFront.",
+          "impact": "Automated static website deployments from Git push to edge CDN delivery with consistent versioning.",
+          "stack": ["AWS", "GitHub", "CodeBuild", "Amazon S3", "CloudFront", "Linux"],
+          "repoUrl": "",
+          "liveUrl": "#infra-dashboard"
+        },
+        {
+          "id": "linux-resource-monitor",
+          "title": "Linux System Resource Monitor",
+          "category": "Linux & Systems",
+          "status": "Completed",
+          "summary": "Built a lightweight command-line monitoring utility in C++ and Bash to track real-time Linux system performance and resource utilization.",
+          "architecture": "Parsed live system metrics directly from Linux system files and active processes, pairing C++ metric parsing with Bash scripting for fast terminal diagnostics.",
+          "impact": "Provides quick, low-overhead visibility into CPU, memory, and active process behavior.",
+          "stack": ["C++", "Bash Scripting", "Linux", "/proc"],
+          "repoUrl": "",
           "liveUrl": "#infra-dashboard"
         }
       ],
       "experience": [
         {
-          "role": "Senior DevOps / Platform Engineer",
-          "company": "CloudScale Systems",
-          "period": "2023 - Present",
+          "role": "AWS Cloud Intern",
+          "company": "ThinkNEXT Technologies Private Limited",
+          "period": "June 2026 (1 Month)",
+          "location": "Mohali, Punjab, India",
           "highlights": [
-            "Led migration of 45 services to EKS with Helm and ArgoCD GitOps.",
-            "Implemented Prometheus + Alertmanager SLOs reducing P1 incident MTTR by 68%."
+            "Completed hands-on AWS cloud administration training covering core compute, storage, networking, and security services.",
+            "Configured and managed Amazon EC2 instances, S3 buckets, IAM roles and policies, and CloudFront distributions.",
+            "Applied Linux administration and networking fundamentals to troubleshoot cloud deployments and server configurations."
           ]
         }
       ],
+      "education": [
+        {
+          "degree": "B.Tech in Electronics & Computer Engineering",
+          "institution": "Chandigarh Group of Colleges (CGC), Landran",
+          "period": "2024 - 2028",
+          "detail": "Third-year student (Class of 2028)"
+        },
+        {
+          "degree": "Intermediate (CBSE)",
+          "institution": "P.K.R. Jain Public School, Ambala",
+          "period": "2024",
+          "detail": "65%"
+        },
+        {
+          "degree": "Matriculation (CBSE)",
+          "institution": "P.K.R. Jain Public School, Ambala",
+          "period": "2022",
+          "detail": "75%"
+        }
+      ],
       "certifications": [
-        { "name": "CKA: Certified Kubernetes Administrator", "issuer": "CNCF", "year": "2024" }
+        { "name": "AWS Academy Graduate – Cloud Operations (Training Badge)", "issuer": "AWS Academy", "year": "2025" },
+        { "name": "AWS Cloud Security Certificate", "issuer": "AWS", "year": "2026" },
+        { "name": "DevOps Foundations & DevOps Foundations: DevSecOps", "issuer": "DevOps Certification" },
+        { "name": "Git & GitHub Complete / Practical GitHub Project Management", "issuer": "Git & GitHub", "year": "2026" },
+        { "name": "Linux for Beginners", "issuer": "Linux Training", "year": "2026" }
+      ],
+      "achievements": [
+        {
+          "title": "Eureka 2026",
+          "badge": "2nd Prize",
+          "description": "Contributed to building Kira, a women's safety application."
+        },
+        {
+          "title": "Smart India Hackathon (SIH) 2025",
+          "badge": "Team Leader · Round 3",
+          "description": "Led a 6-member team developing Vanboli (tribal language software), advancing to Round 3."
+        }
       ],
       "clusterTopology": {
-        "clusterName": "prod-k8s-cluster",
+        "clusterName": "daksh-cloud-lab",
         "provider": "Kubernetes Production",
         "nodes": [
-          { "name": "node-pool-core-01", "role": "control-plane", "region": "us-east-1a", "status": "Ready", "cpu": "28%", "mem": "44%", "pods": 18 }
+          { "name": "aws-ec2-control-01", "role": "control-plane", "region": "ap-south-1a", "status": "Ready", "cpu": "24%", "mem": "42%", "pods": 12 }
         ],
         "pipelines": [
-          { "name": "devops-portfolio / main", "stage": "Helm Rollout", "status": "Passing", "duration": "1m 42s", "commit": "main" }
+          { "name": "aws-static-site / main", "stage": "CodeBuild -> S3 + CloudFront", "status": "Passing", "duration": "1m 18s", "commit": "main" }
         ]
       }
     }

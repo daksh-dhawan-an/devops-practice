@@ -69,6 +69,9 @@
           {{if .Portfolio.Profile.Email}}
           <a class="btn btn-ghost" href="mailto:{{.Portfolio.Profile.Email}}">Email</a>
           {{end}}
+          {{if .Portfolio.Profile.Phone}}
+          <a class="btn btn-ghost mono" href="tel:{{.Portfolio.Profile.Phone}}">{{.Portfolio.Profile.Phone}}</a>
+          {{end}}
         </div>
       </div>
 
@@ -357,19 +360,23 @@
           </div>
           <div class="skill-meta">
             <span>{{.Level}}</span>
+            {{if .Focus}}
+            <span class="mono">{{.Focus}}</span>
+            {{else if gt .Years 0}}
             <span class="mono">{{.Years}} yrs</span>
+            {{end}}
           </div>
         </article>
         {{end}}
       </div>
     </section>
 
-    <!-- Experience & Certifications -->
+    <!-- Experience, Education, Certifications & Achievements -->
     <section id="experience" class="section" aria-labelledby="exp-heading">
       <div class="section-header">
         <div>
           <p class="eyebrow">Background</p>
-          <h2 id="exp-heading">Experience &amp; Certifications</h2>
+          <h2 id="exp-heading">Experience, Education &amp; Credentials</h2>
         </div>
       </div>
 
@@ -383,12 +390,30 @@
                 <strong>{{.Role}}</strong>
                 <span class="mono muted">{{.Period}}</span>
               </div>
-              <p class="timeline-company">{{.Company}}</p>
+              <p class="timeline-company">{{.Company}}{{if .Location}} · {{.Location}}{{end}}</p>
               <ul>
                 {{range .Highlights}}
                 <li>{{.}}</li>
                 {{end}}
               </ul>
+            </article>
+            {{end}}
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Education</h3>
+          <div class="timeline">
+            {{range .Portfolio.Education}}
+            <article class="timeline-item">
+              <div class="timeline-head">
+                <strong>{{.Degree}}</strong>
+                <span class="mono muted">{{.Period}}</span>
+              </div>
+              <p class="timeline-company">{{.Institution}}</p>
+              {{if .Detail}}
+              <p class="muted">{{.Detail}}</p>
+              {{end}}
             </article>
             {{end}}
           </div>
@@ -403,7 +428,24 @@
                 <strong>{{.Name}}</strong>
                 <p class="muted">{{.Issuer}}</p>
               </div>
+              {{if .Year}}
               <span class="meta-chip mono">{{.Year}}</span>
+              {{end}}
+            </article>
+            {{end}}
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Achievements &amp; Leadership</h3>
+          <div class="cert-list">
+            {{range .Portfolio.Achievements}}
+            <article class="cert-item">
+              <div>
+                <strong>{{.Title}}</strong>
+                <p class="muted">{{.Description}}</p>
+              </div>
+              <span class="code-badge code-ok">{{.Badge}}</span>
             </article>
             {{end}}
           </div>

@@ -747,11 +747,17 @@ code {
   color: var(--text-muted);
 }
 
-/* Experience & Certs */
+/* Experience, Education, Certs & Achievements */
 .exp-layout {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
   gap: 1rem;
+}
+
+@media (max-width: 540px) {
+  .exp-layout {
+    grid-template-columns: 1fr;
+  }
 }
 
 .timeline {

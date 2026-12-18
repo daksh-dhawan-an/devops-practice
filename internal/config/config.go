@@ -33,7 +33,9 @@ type PortfolioConfig struct {
 	Skills          []Skill         `json:"skills"`
 	Projects        []Project       `json:"projects"`
 	Experience      []Experience    `json:"experience"`
+	Education       []Education     `json:"education"`
 	Certifications  []Certification `json:"certifications"`
+	Achievements    []Achievement   `json:"achievements"`
 	ClusterTopology ClusterTopology `json:"clusterTopology"`
 }
 
@@ -48,6 +50,7 @@ type Profile struct {
 	AvailabilityState string `json:"availabilityState"`
 	AvatarInitials    string `json:"avatarInitials"`
 	Email             string `json:"email"`
+	Phone             string `json:"phone,omitempty"`
 	GitHubURL         string `json:"githubUrl"`
 	LinkedInURL       string `json:"linkedinUrl"`
 	ResumeURL         string `json:"resumeUrl"`
@@ -65,7 +68,8 @@ type Skill struct {
 	Name     string `json:"name"`
 	Category string `json:"category"`
 	Level    string `json:"level"`
-	Years    int    `json:"years"`
+	Focus    string `json:"focus,omitempty"`
+	Years    int    `json:"years,omitempty"`
 }
 
 // Project represents a DevOps portfolio case study.
@@ -87,14 +91,30 @@ type Experience struct {
 	Role       string   `json:"role"`
 	Company    string   `json:"company"`
 	Period     string   `json:"period"`
+	Location   string   `json:"location,omitempty"`
 	Highlights []string `json:"highlights"`
+}
+
+// Education represents an academic credential.
+type Education struct {
+	Degree      string `json:"degree"`
+	Institution string `json:"institution"`
+	Period      string `json:"period"`
+	Detail      string `json:"detail,omitempty"`
 }
 
 // Certification represents a cloud or DevOps credential.
 type Certification struct {
 	Name   string `json:"name"`
 	Issuer string `json:"issuer"`
-	Year   string `json:"year"`
+	Year   string `json:"year,omitempty"`
+}
+
+// Achievement represents an award, hackathon, or leadership highlight.
+type Achievement struct {
+	Title       string `json:"title"`
+	Badge       string `json:"badge"`
+	Description string `json:"description"`
 }
 
 // ClusterTopology holds optional cluster node and pipeline status entries.
