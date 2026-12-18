@@ -126,7 +126,7 @@ jobs:
 
       - name: Trivy vulnerability scan (PR image)
         if: github.event_name == 'pull_request'
-        uses: aquasecurity/trivy-action@0.29.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: devops-portfolio:pr
           format: table
@@ -153,7 +153,7 @@ jobs:
 
       - name: Trivy vulnerability scan (pushed image)
         if: github.event_name == 'push'
-        uses: aquasecurity/trivy-action@0.29.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
           format: table
