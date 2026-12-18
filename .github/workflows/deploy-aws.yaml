@@ -97,7 +97,7 @@ jobs:
           COMMAND_ID=$(aws ssm send-command \
             --instance-ids "$INSTANCE_ID" \
             --document-name "AWS-RunShellScript" \
-            --comment "Deploy ${IMAGE_URI}" \
+            --comment "Deploy ${ECR_REPOSITORY}:${DEPLOY_SHA:0:12}" \
             --parameters "$PARAMS" \
             --query "Command.CommandId" \
             --output text)
