@@ -74,9 +74,10 @@ jobs:
           fi
 
           SCRIPT=$(cat <<EOF
-          set -euo pipefail
+          set -eu
           cd /opt/devops-portfolio
-          aws ecr get-login-password --region ${AWS_REGION} | docker login --username AWS --password-stdin ${REGISTRY}
+          ECR_PW=\$(aws ecr get-login-password --region ${AWS_REGION})
+          printf '%s' "\$ECR_PW" | docker login --username AWS --password-stdin ${REGISTRY}
           sed -i "s|^APP_IMAGE=.*|APP_IMAGE=${IMAGE_URI}|" .env
           docker compose pull web
           docker compose up -d --remove-orphans
