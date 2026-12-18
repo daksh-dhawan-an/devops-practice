@@ -1,0 +1,165 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export DEBIAN_FRONTEND=noninteractive
+
+apt-get update -y
+apt-get install -y ca-certificates curl gnupg unzip jq
+
+# Install Docker Engine + Compose plugin from Docker's official repository
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+chmod a+r /etc/apt/keyrings/docker.asc
+
+echo \
+  "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu \
+  $(. /etc/os-release && echo "$VERSION_CODENAME") stable" > /etc/apt/sources.list.d/docker.list
+
+apt-get update -y
+apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+systemctl enable --now docker
+
+# Install AWS CLI v2 if missing (used for ECR auth during deployments)
+if ! command -v aws >/dev/null 2>&1; then
+  curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
+  unzip -q /tmp/awscliv2.zip -d /tmp
+  /tmp/aws/install
+  rm -rf /tmp/aws /tmp/awscliv2.zip
+fi
+
+# Ensure SSM Agent is active
+systemctl enable --now snap.amazon-ssm-agent.amazon-ssm-agent.service || true
+
+mkdir -p /opt/devops-portfolio
+
+cat > /opt/devops-portfolio/.env <<'EOF'
+APP_IMAGE=${initial_image}
+AWS_REGION=${aws_region}
+ENABLE_PROBE_TEST=${enable_probe_test}
+EOF
+
+%{ if domain_name != "" ~}
+cat > /opt/devops-portfolio/Caddyfile <<'EOF'
+{
+  %{ if acme_email != "" ~}
+  email ${acme_email}
+  %{ endif ~}
+}
+
+${domain_name} {
+  encode zstd gzip
+
+  header {
+    Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    X-Content-Type-Options "nosniff"
+    X-Frame-Options "DENY"
+    -Server
+  }
+
+  handle /api/v1/stream {
+    reverse_proxy web:8080 {
+      flush_interval -1
+    }
+  }
+
+  handle {
+    reverse_proxy web:8080
+  }
+}
+EOF
+%{ else ~}
+cat > /opt/devops-portfolio/Caddyfile <<'EOF'
+:80 {
+  encode zstd gzip
+
+  header {
+    X-Content-Type-Options "nosniff"
+    X-Frame-Options "DENY"
+    -Server
+  }
+
+  handle /api/v1/stream {
+    reverse_proxy web:8080 {
+      flush_interval -1
+    }
+  }
+
+  handle {
+    reverse_proxy web:8080
+  }
+}
+EOF
+%{ endif ~}
+
+cat > /opt/devops-portfolio/docker-compose.yml <<'EOF'
+services:
+  web:
+    image: $${APP_IMAGE}
+    container_name: devops-portfolio-web
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:9090:9090"
+    environment:
+      PORT: "8080"
+      METRICS_PORT: "9090"
+      APP_ENV: "production"
+      TELEMETRY_INTERVAL_MS: "1500"
+      ENABLE_PROBE_TEST: "$${ENABLE_PROBE_TEST:-false}"
+      PROBE_RATE_LIMIT_PER_MIN: "12"
+      MAX_SSE_CLIENTS: "100"
+      SHUTDOWN_TIMEOUT_SEC: "15"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    cpus: 0.50
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "/app/devops-portfolio", "-healthcheck"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: devops-portfolio-caddy
+    depends_on:
+      web:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:
+EOF
+
+cd /opt/devops-portfolio
+docker compose pull
+docker compose up -d

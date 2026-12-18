@@ -1,5 +1,6 @@
 .git
 .github
+infra
 k8s
 helm
 *.md
