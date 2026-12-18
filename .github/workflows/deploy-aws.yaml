@@ -21,9 +21,12 @@ jobs:
       AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
       ECR_REPOSITORY: ${{ vars.AWS_ECR_REPOSITORY || 'devops-portfolio' }}
       APP_TAG: ${{ vars.AWS_APP_TAG || 'devops-portfolio' }}
+      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
 
       - name: Configure AWS credentials via OIDC
         uses: aws-actions/configure-aws-credentials@v4
@@ -46,18 +49,18 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: |
-            ${{ steps.ecr-login.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+            ${{ steps.ecr-login.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ env.DEPLOY_SHA }}
             ${{ steps.ecr-login.outputs.registry }}/${{ env.ECR_REPOSITORY }}:latest
           build-args: |
             APP_VERSION=${{ github.ref_name }}
-            GIT_COMMIT=${{ github.sha }}
+            GIT_COMMIT=${{ env.DEPLOY_SHA }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Deploy new image to EC2 via AWS SSM
         run: |
           set -euo pipefail
-          IMAGE_URI="${{ steps.ecr-login.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}"
+          IMAGE_URI="${{ steps.ecr-login.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ env.DEPLOY_SHA }}"
           REGISTRY="${{ steps.ecr-login.outputs.registry }}"
 
           INSTANCE_ID=$(aws ec2 describe-instances \
