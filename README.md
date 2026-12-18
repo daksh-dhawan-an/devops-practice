@@ -85,7 +85,7 @@ helm upgrade --install devops-portfolio ./helm/devops-portfolio \
 ```
 
 ### 6. Deploy to AWS (EC2 + Docker Compose + Caddy + ECR/SSM)
-The [`infra/terraform/`](infra/terraform/) stack provisions a VPC, Elastic IP, free-tier `t3.micro` Ubuntu 24.04 EC2 instance in `ap-south-1`, Amazon ECR repository, SSM Session Manager access (no SSH port exposed), Caddy reverse proxy (SSE-ready, auto-HTTPS when `domain_name` is set), and a GitHub OIDC deploy role.
+The [`infra/terraform/`](infra/terraform/) stack provisions a VPC, Elastic IP, free-tier `t3.micro` Ubuntu 24.04 EC2 instance in `ap-southeast-2`, Amazon ECR repository, SSM Session Manager access (no SSH port exposed), Caddy reverse proxy (SSE-ready, auto-HTTPS when `domain_name` is set), and a GitHub OIDC deploy role.
 
 1. Configure valid AWS credentials (`aws configure` or `aws sso login`) and verify with `aws sts get-caller-identity`.
 2. Provision infrastructure:
@@ -95,7 +95,7 @@ The [`infra/terraform/`](infra/terraform/) stack provisions a VPC, Elastic IP, f
    terraform init
    terraform apply
    ```
-3. Enable automatic CD from GitHub Actions ([`.github/workflows/deploy-aws.yaml`](.github/workflows/deploy-aws.yaml)) by adding the Terraform output `aws_deploy_role_arn` as a GitHub Repository Variable named **`AWS_DEPLOY_ROLE_ARN`** (`Settings -> Secrets and variables -> Actions -> Variables`). Optional variables: `AWS_REGION` (`ap-south-1`), `AWS_ECR_REPOSITORY` (`devops-portfolio`).
+3. Enable automatic CD from GitHub Actions ([`.github/workflows/deploy-aws.yaml`](.github/workflows/deploy-aws.yaml)) by adding the Terraform output `aws_deploy_role_arn` as a GitHub Repository Variable named **`AWS_DEPLOY_ROLE_ARN`** (`Settings -> Secrets and variables -> Actions -> Variables`). Optional variables: `AWS_REGION` (`ap-southeast-2`), `AWS_ECR_REPOSITORY` (`devops-portfolio`).
 4. Future pushes to `master` (once `CI/CD Pipeline` passes) will automatically build and push to ECR and roll out zero-SSH updates via AWS SSM.
 
 ## Environment Variables

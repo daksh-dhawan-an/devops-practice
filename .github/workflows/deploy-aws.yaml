@@ -18,7 +18,7 @@ jobs:
       vars.AWS_DEPLOY_ROLE_ARN != ''
     runs-on: ubuntu-latest
     env:
-      AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
+      AWS_REGION: ${{ vars.AWS_REGION || 'ap-southeast-2' }}
       ECR_REPOSITORY: ${{ vars.AWS_ECR_REPOSITORY || 'devops-portfolio' }}
       APP_TAG: ${{ vars.AWS_APP_TAG || 'devops-portfolio' }}
       DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
